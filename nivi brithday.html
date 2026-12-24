@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>nivi brithday</title>
+<meta name="claude:search" content="An interactive birthday surprise page. Open a gift box, hear a birthday tune, pop balloons, blow out candles, flip wish cards, read a letter and launch fireworks. Works on phones.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2a1253;--panel:#3f1f75;--text:#fff6fb;--pink:#ff6fae;--yellow:#ffd23f;--mint:#5ee6c5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font-family:'Baloo 2',system-ui,sans-serif;text-align:center;overflow-x:hidden}
+[hidden]{display:none!important}
+section{padding:48px 20px;max-width:640px;margin:auto}
+.screen{min-height:90vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+h1{font-size:clamp(2.6rem,12vw,5rem);line-height:1.05;color:var(--yellow);overflow-wrap:anywhere}
+h2{font-size:1.8rem;margin-bottom:16px;line-height:1.2}
+input,button{font:inherit;font-size:1.1rem;border-radius:999px;padding:12px 22px;border:2px solid var(--text);background:transparent;color:var(--text)}
+input{text-align:center;width:min(300px,100%)}
+button{cursor:pointer}
+.main{background:var(--yellow);border-color:var(--yellow);color:#2a1253;font-weight:800}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+textarea{font:inherit;font-size:1.05rem;width:min(340px,100%);border-radius:18px;padding:12px 16px;border:2px solid var(--text);background:transparent;color:var(--text)}
+.pick{cursor:pointer;border:2px dashed var(--mint);border-radius:999px;padding:10px 22px}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick:focus-within{outline:3px solid var(--mint)}
+#gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px}
+#gallery img{width:100%;aspect-ratio:1;object-fit:cover;border:8px solid #fff;border-bottom-width:28px;transform:rotate(-3deg)}
+#gallery img:nth-child(even){transform:rotate(3deg)}
+.gift{font-size:clamp(7rem,35vw,11rem);border:0;padding:0;animation:shake 1.6s infinite}
+#balloons{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.balloon{border:0;padding:0;width:56px;height:70px;border-radius:50%;animation:float 2.4s ease-in-out infinite alternate}
+.popped{visibility:hidden}
+.candles{display:flex;justify-content:center;gap:14px;padding-top:30px}
+.candle{width:34px;height:60px;border:0;border-radius:0;padding:0;position:relative;background:linear-gradient(90deg,transparent 12px,var(--mint) 12px 22px,transparent 22px)}
+.candle::before{content:"";position:absolute;bottom:100%;left:9px;width:16px;height:24px;border-radius:50% 50% 45% 45%;background:var(--yellow);box-shadow:0 0 20px var(--yellow);animation:flicker .5s infinite alternate}
+.candle.out::before{display:none}
+.top,.base{width:min(260px,75vw);margin:auto;height:56px;border-radius:14px 14px 4px 4px}
+.top{width:min(210px,62vw);background:var(--pink);border-bottom:10px dotted var(--text)}
+.base{background:#c94f9b;border-top:10px solid var(--text)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.card{border-radius:18px;min-height:130px;background:var(--panel);border-color:var(--pink);font-size:1.15rem}
+.card.open{background:var(--pink);color:#2a1253;font-weight:800;animation:flip .4s}
+#letter{background:var(--panel);border-radius:18px;padding:24px;font-size:1.2rem;min-height:220px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+@keyframes flicker{to{transform:scale(.85,1.1) rotate(4deg)}}
+@keyframes float{to{transform:translateY(-14px)}}
+@keyframes shake{0%,70%,100%{transform:none}75%,85%{transform:rotate(-8deg)}80%,90%{transform:rotate(8deg)}}
+@keyframes flip{from{transform:rotateY(90deg)}}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important}}
+body{min-height:100vh;background:linear-gradient(160deg,#2a1253,#7a2a82 60%,#c2477f) fixed}
+body[data-page="2"]{background-image:linear-gradient(160deg,#10245c,#4b2a8f 60%,#a8439a)}
+body[data-page="3"]{background-image:linear-gradient(160deg,#06383f,#17606a 55%,#5a3a86)}
+body[data-page="4"]{background-image:linear-gradient(160deg,#3d0f3a,#8a1f52 60%,#b9484f)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(#fff9 1.5px,transparent 2px),radial-gradient(#ffd23f88 2px,transparent 3px);background-size:90px 110px,140px 170px}
+h1,h2{font-family:'Pacifico',cursive;font-weight:400;line-height:1.35;text-shadow:0 4px 18px #0006}
+.step{padding-top:16px;opacity:.85}
+.page{animation:enter .5s}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:16px 20px 48px}
+.card,#letter{background:#ffffff1f;box-shadow:0 10px 30px #0004;border:1px solid #fff6}
+.card.open{background:var(--pink)}
+@keyframes enter{from{opacity:0;transform:translateY(20px)}}
+#reveal{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:20px;background:#2a1253f2;overflow-y:auto}
+#pops{display:flex;justify-content:center;align-items:center;width:100%;min-height:45vh;flex-shrink:0}
+#pops img{width:min(70vw,300px);aspect-ratio:4/5;max-height:45vh;object-fit:cover;border:8px solid #fff;border-bottom-width:30px;box-shadow:0 16px 40px #0008;animation:popout 1.2s cubic-bezier(.2,1.4,.4,1) both}
+#pops img+img{margin-left:max(-55vw,-230px)}
+#pops img:nth-child(1){rotate:-8deg}
+#pops img:nth-child(2){rotate:7deg;animation-delay:.9s}
+#pops img:nth-child(3){rotate:-2deg;animation-delay:1.8s}
+.box{font-size:6rem;line-height:1;animation:shake 1.6s}
+@keyframes popout{from{opacity:0;transform:translateY(45vh) scale(.1) rotate(-30deg)}}
+</style>
+</head>
+<body>
+<section class="screen" id="start">
+  <p class="step">Page 1 of 4</p>
+  <h2>Someone has a surprise for you</h2>
+  <input id="name" placeholder="Birthday person’s name" aria-label="Birthday person’s name" maxlength="30">
+  <textarea id="words" rows="4" placeholder="Write your own letter (or leave empty)" aria-label="Your letter"></textarea>
+  <label class="pick">📷 Add Munnar photos<input data-place="Munnar" type="file" accept="image/*" multiple></label>
+  <label class="pick">📷 Add Ooty photos<input data-place="Ooty" type="file" accept="image/*" multiple></label>
+  <label class="pick">📷 Add Pondicherry photos<input data-place="Pondicherry" type="file" accept="image/*" multiple></label>
+  <p id="count" aria-live="polite"></p>
+  <button class="gift" id="gift" aria-label="Open the gift">🎁</button>
+  <p>Tap the gift to open it</p>
+</section>
+
+<div id="party" hidden>
+ <div class="page" id="p2">
+  <p class="step">Page 2 of 4</p>
+  <section>
+    <h1 id="title"></h1>
+    <p>Today is all about you. Pop the balloons!</p>
+    <div id="balloons"></div>
+    <p id="score" aria-live="polite"></p>
+    <button id="music">Play the birthday tune again</button>
+  </section>
+  <section>
+    <h2 id="wish" aria-live="polite">Make a wish and tap each candle</h2>
+    <div class="candles" id="candles"></div>
+    <div class="top"></div><div class="base"></div>
+  </section>
+  <nav><button class="main" data-go="3">Next: memories</button></nav>
+ </div>
+ <div class="page" id="p3" hidden>
+  <p class="step">Page 3 of 4</p>
+  <section>
+    <h2>Tap a card to see your wishes</h2>
+    <div class="cards" id="cards"></div>
+  </section>
+  <section id="memories" hidden>
+    <h2>Our memories</h2>
+    <div id="gallery"></div>
+  </section>
+  <nav><button data-go="2">Back</button><button class="main" data-go="4">Next: your letter</button></nav>
+ </div>
+ <div class="page" id="p4" hidden>
+  <p class="step">Page 4 of 4</p>
+  <section>
+    <h2>A letter for you</h2>
+    <p id="letter"></p>
+  </section>
+  <section><button class="main" id="boom">Launch fireworks</button></section>
+  <nav><button data-go="3">Back</button><button data-go="2">Celebrate again</button></nav>
+ </div>
+  <nav><button id="home">Go to first page</button></nav>
+</div>
+<div id="reveal" role="dialog" aria-label="Gift opened" hidden>
+  <h2>Choose a memory</h2>
+  <nav id="places" style="padding:0"><button data-show="Munnar">Munnar</button><button data-show="Ooty">Ooty</button><button data-show="Pondicherry">Pondicherry</button></nav>
+  <div id="pops" aria-live="polite"></div>
+  <div class="box" aria-hidden="true">🎁</div>
+  <button class="main" id="go">Continue</button>
+</div>
+<canvas id="c" aria-hidden="true"></canvas>
+
+<script>
+const $ = id => document.getElementById(id);
+const colors = ['#ff6fae','#ffd23f','#5ee6c5','#ffffff','#7cb8ff'];
+const letter = "On your special day, I wish you a heart full of happiness, good health and dreams that come true. Thank you for being you. Keep smiling, keep shining, and enjoy every moment of this new year of your life. Happy Birthday!";
+
+const canvas = $('c'), ctx = canvas.getContext('2d');
+let bits = [], running = false;
+function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+addEventListener('resize', resize); resize();
+
+function add(x, y, vx, vy, color){
+  bits.push({x, y, vx, vy, color, size: 5 + Math.random()*7, angle: Math.random()*6, life: 220});
+  if (!running){ running = true; draw(); }
+}
+function rain(n){
+  for (let i = 0; i < n; i++) add(Math.random()*canvas.width, -Math.random()*canvas.height*.6, Math.random()*2-1, 1+Math.random()*3, colors[i%5]);
+}
+function burst(x, y, n){
+  for (let i = 0; i < n; i++){
+    const a = Math.random()*6.28, s = 2+Math.random()*6;
+    add(x, y, Math.cos(a)*s, Math.sin(a)*s-2, colors[i%5]);
+  }
+}
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  bits = bits.filter(b => b.y < canvas.height+20 && --b.life > 0);
+  for (const b of bits){
+    b.vx *= .98; b.vy = Math.min(b.vy+.08, 4); b.x += b.vx; b.y += b.vy; b.angle += .1;
+    ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(b.angle);
+    ctx.fillStyle = b.color; ctx.fillRect(-b.size/2,-b.size/4,b.size,b.size/2); ctx.restore();
+  }
+  if (bits.length) requestAnimationFrame(draw); else running = false;
+}
+
+let audio, until = 0;
+function tune(){
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    if (audio.currentTime < until) return;
+    let t = audio.currentTime + .1;
+    const notes = [[392,.75],[392,.25],[440,1],[392,1],[523,1],[494,2],[392,.75],[392,.25],[440,1],[392,1],[587,1],[523,2],[392,.75],[392,.25],[784,1],[659,1],[523,1],[494,1],[440,2],[698,.75],[698,.25],[659,1],[523,1],[587,1],[523,2]];
+    for (const [f, beats] of notes){
+      const d = beats*.45, o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t+d);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t+d); t += d;
+    }
+    until = t;
+  } catch (e) {}
+}
+
+try { $('name').value = decodeURIComponent(location.hash.slice(1)).replace(/-/g,' '); } catch (e) {}
+
+$('gift').onclick = () => {
+  $('pops').replaceChildren();
+  document.querySelectorAll('[data-show]').forEach(b => b.classList.remove('main'));
+  $('reveal').hidden = false; rain(250); tune(); document.querySelector('[data-show]').focus();
+};
+$('go').onclick = () => { $('reveal').hidden = true; openParty(); };
+function openParty(){
+  const name = $('name').value.trim();
+  $('title').textContent = name ? `Happy Birthday, ${name}!` : 'Happy Birthday!';
+  document.body.dataset.page = '2'; $('start').hidden = true; $('party').hidden = false;
+  scrollTo(0,0); rain(250); tune();
+};
+
+let popped = 0;
+for (let i = 0; i < 10; i++){
+  const b = document.createElement('button');
+  b.className = 'balloon'; b.setAttribute('aria-label','Pop balloon');
+  b.style.background = colors[i%5]; b.style.animationDelay = -i*.4 + 's';
+  b.onclick = () => {
+    const r = b.getBoundingClientRect();
+    burst(r.x+r.width/2, r.y+r.height/2, 30);
+    b.classList.add('popped');
+    $('score').textContent = ++popped < 10 ? `${popped} of 10 popped` : 'You popped them all! 🎉';
+  };
+  $('balloons').append(b);
+}
+
+for (let i = 0; i < 5; i++){
+  const c = document.createElement('button');
+  c.className = 'candle'; c.setAttribute('aria-label','Blow out candle');
+  c.onclick = () => {
+    c.classList.add('out');
+    if (!document.querySelector('.candle:not(.out)')){ $('wish').textContent = 'Your wish is on its way ✨'; rain(200); }
+  };
+  $('candles').append(c);
+}
+
+[['😊 Happiness','May every day bring you a reason to smile.'],['💪 Health','Stay strong, active and full of energy.'],['🏆 Success','May your hard work open big doors.'],['❤️ Love','May you always be surrounded by people who care.']].forEach(([front, back]) => {
+  const c = document.createElement('button');
+  c.className = 'card'; c.textContent = front;
+  c.onclick = () => { c.textContent = c.classList.toggle('open') ? back : front; };
+  $('cards').append(c);
+});
+
+const shots = {Munnar: [], Ooty: [], Pondicherry: []};
+function photo(src, place){
+  const img = document.createElement('img');
+  img.src = src; img.alt = place + ' memory';
+  return img;
+}
+document.querySelectorAll('[data-place]').forEach(input => input.onchange = () => {
+  shots[input.dataset.place] = [...input.files].map(f => URL.createObjectURL(f));
+  const all = Object.entries(shots).flatMap(([place, list]) => list.map(src => photo(src, place)));
+  $('gallery').replaceChildren(...all);
+  $('memories').hidden = !all.length;
+  $('count').textContent = Object.entries(shots).map(([place, list]) => `${place}: ${list.length}`).join(', ');
+});
+document.querySelectorAll('[data-show]').forEach(btn => btn.onclick = () => {
+  const place = btn.dataset.show;
+  document.querySelectorAll('[data-show]').forEach(b => b.classList.toggle('main', b === btn));
+  const list = shots[place].slice(0,3);
+  $('pops').replaceChildren(...(list.length ? list.map(src => photo(src, place)) : [`No ${place} photos added yet`]));
+  rain(80);
+});
+
+let timer;
+function type(){
+  clearInterval(timer);
+  const text = $('words').value.trim() || letter;
+  let i = 0;
+  timer = setInterval(() => {
+    $('letter').textContent = text.slice(0, ++i);
+    if (i >= text.length) clearInterval(timer);
+  }, 45);
+}
+
+document.querySelectorAll('[data-go]').forEach(btn => btn.onclick = () => {
+  const n = btn.dataset.go;
+  for (const i of ['2','3','4']) $('p'+i).hidden = i !== n;
+  document.body.dataset.page = n;
+  scrollTo(0,0); rain(80);
+  if (n === '4') type();
+});
+$('home').onclick = () => {
+  $('party').hidden = true; $('start').hidden = false;
+  for (const i of ['2','3','4']) $('p'+i).hidden = i !== '2';
+  delete document.body.dataset.page;
+  scrollTo(0,0);
+};
+$('music').onclick = tune;
+$('boom').onclick = () => {
+  for (let i = 0; i < 6; i++) setTimeout(() => burst(Math.random()*canvas.width, Math.random()*canvas.height*.6, 70), i*300);
+};
+</script>
+</body>
+</html>
